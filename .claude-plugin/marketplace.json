@@ -1,0 +1,11 @@
+{
+  "name": "ruled-margin",
+  "owner": { "name": "Ruled Margin" },
+  "plugins": [
+    {
+      "name": "accounting-red-flags",
+      "source": "./",
+      "description": "Screen financial statements for accounting red flags."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "accounting-red-flags",
+  "version": "0.1.0",
+  "description": "Claude skills that screen financial statements for accounting red flags: profit vs cash, receivables vs sales, adjusted vs official profit, Beneish M-score and a footnote scan.",
+  "author": { "name": "Ruled Margin" },
+  "homepage": "https://github.com/Ezio1305/accounting-red-flags",
+  "license": "MIT",
+  "keywords": ["accounting", "finance", "forensic-accounting", "beneish", "audit"]
+}

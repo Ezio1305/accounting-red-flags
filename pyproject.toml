@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accounting-red-flags"
+version = "0.1.0"
+description = "Free accounting red-flag screener: profit vs cash, receivables vs sales, adjusted vs official profit, Beneish M-score, footnote scan."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+dependencies = ["pandas>=1.5", "openpyxl>=3.0"]
+
+[project.optional-dependencies]
+pdf = ["pdfplumber>=0.10"]
+dev = ["pytest"]
+
+[project.scripts]
+redflags = "redflags.cli:main"
+
+[tool.setuptools]
+packages = ["redflags"]
