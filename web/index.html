@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounting red-flag checker</title>
+<meta name="claude:search" content="A free accounting red-flag checker. Type or upload a company's yearly figures and it compares profit with operating cash flow, receivables with sales, adjusted with official profit, and computes the Beneish M-score, plus a keyword scan of pasted annual-report notes. Cream ledger-paper page with a red margin rule, an editable figures table and coloured result cards, like an auditor's analytical review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4EFE4,#16140F);--ink:light-dark(#16140F,#F4EFE4);--card:light-dark(#fffdf8,#201d17);--line:light-dark(#d9d0bd,#3a352b);--mute:light-dark(#6b6356,#a99f8c);--red:#D1202F;--amber:light-dark(#a86a00,#e8a530)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-bottom:3px double var(--red);position:relative}
+header .wrap{padding-left:28px;border-left:3px double var(--red)}
+h1{font:900 clamp(32px,5vw,52px)/1.05 Inter,sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+h1 em,h2 em{font:italic 400 1.1em/1 "Instrument Serif",Georgia,serif;letter-spacing:0}
+h2{font:800 clamp(22px,3vw,30px)/1.1 Inter,sans-serif;margin:0 0 12px}
+h3{font:800 18px/1.2 Inter,sans-serif;margin:0}
+p{margin:0 0 10px;max-width:70ch}
+.lede{font-size:17px;color:var(--mute)}
+a{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+button,.file{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.pri{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.file:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.meta label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);flex:1 1 180px}
+input,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600}
+td.k{font-size:13px;white-space:normal;min-width:150px}
+td.k small{display:block;color:var(--mute);font-size:13px}
+table input{width:92px;text-align:right;padding:6px 8px;border-color:transparent;background:transparent}
+table input:hover{border-color:var(--line)}
+th input{text-align:center;font-weight:700}
+.x{min-height:28px;padding:0 8px;font-size:13px;border-width:1px}
+.verdict{background:var(--ink);color:var(--bg);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.verdict b{display:block;font:900 clamp(28px,4vw,40px)/1.05 Inter,sans-serif;margin-bottom:6px}
+.verdict.HIGH b{color:#ff5a66}
+.cards{display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card .top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px}
+.chip{font:800 13px Inter,sans-serif;padding:4px 10px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.FLAG{color:var(--red)}.chip.FLAG{background:var(--red);color:#fff;border-color:var(--red)}
+.WATCH{color:var(--amber)}
+.OK{color:var(--ink)}
+.NA{color:var(--mute)}
+.card p{font-size:15px;margin:0}
+.card details{margin-top:8px;font-size:14px}
+.card summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.why{color:var(--mute);font-size:14px;margin-top:6px}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.bar .t{position:relative;height:30px}
+.bar i{position:absolute;left:0;height:13px;border-radius:2px}
+.bar i.ni{top:1px;background:var(--ink)}.bar i.cf{top:16px;background:var(--red)}
+.key{font-size:13px;color:var(--mute);margin-top:6px}
+.key s{display:inline-block;width:10px;height:10px;text-decoration:none;vertical-align:middle;margin:0 4px 0 10px}
+textarea{width:100%;min-height:140px;resize:vertical}
+.hits{display:grid;gap:8px;margin-top:12px}
+.hit{background:var(--card);border-left:3px solid var(--red);padding:8px 12px;font-size:14px;border-radius:0 8px 8px 0}
+.hit b{font-weight:800}
+.note{font-size:13px;color:var(--mute)}
+footer{border-top:3px double var(--red);font-size:14px;color:var(--mute)}
+.err{color:var(--red);font-size:14px;min-height:1em}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Accounting red-flag <em>checker</em></h1>
+<p class="lede">Profit is an opinion. Cash is a fact. Enter a few years of a company's figures, or upload a spreadsheet, and see which numbers need an explanation. It all runs in your browser, so nothing you enter is uploaded anywhere.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+<section aria-labelledby="inT">
+<h2 id="inT">The figures</h2>
+<div class="tools">
+<button id="exBad" class="pri">Example: Fast Growth Ltd</button>
+<button id="exGood">Example: Steady Traders Ltd</button>
+<label class="file">Upload Excel or CSV<input id="up" type="file" accept=".xlsx,.xls,.csv"></label>
+<button id="addY">Add year</button>
+<button id="clr">Clear</button>
+</div>
+<div class="err" id="err"></div>
+<div class="meta">
+<label>Company<input id="co" type="text"></label>
+<label>Currency / unit<input id="cur" type="text"></label>
+</div>
+<div class="scroll"><table id="tbl"></table></div>
+<p class="note">Copy figures from the audited annual accounts, one column per year, all in the same unit. Losses and outflows are negative. The example companies are made up. Uploads work with the template from the <a href="https://github.com/Ezio1305/accounting-red-flags">GitHub repo</a>, and labels like "Turnover" or "Profit after tax" are recognised.</p>
+</section>
+
+<section aria-labelledby="outT">
+<h2 id="outT">What the numbers say</h2>
+<div class="verdict" id="verdict"></div>
+<div class="cards" id="cards"></div>
+</section>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Read the <em>notes</em></h2>
+<p>Debts, side deals and big estimates live in the footnotes, not the headline. Paste the notes from an annual report and this lists the passages to read first. A match is a place to read, not a finding.</p>
+<textarea id="notes" aria-label="Annual report notes"></textarea>
+<div class="tools" style="margin-top:8px"><button id="scan" class="pri">Scan the notes</button><button id="exNotes">Paste example notes</button></div>
+<div id="hits" class="hits"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p><b>This is a screen, not a fraud detector.</b> It flags patterns that deserve questions, the way an auditor's analytical review does. Flags often have innocent explanations, such as fast growth, an acquisition, seasonality or a new accounting standard. It is not an audit, not an accusation and not investment advice.</p>
+<p>Made by <a href="https://www.youtube.com/@RuledMarginHQ">Ruled Margin</a>. Open source (MIT) with a Python version and Claude skills: <a href="https://github.com/Ezio1305/accounting-red-flags">github.com/Ezio1305/accounting-red-flags</a>. Beneish M-score: M. D. Beneish, Financial Analysts Journal, 1999.</p>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const F=[
+["revenue","Revenue / turnover",["revenue","revenues","net sales","sales","turnover","total revenue","net revenue","revenue from operations"]],
+["cogs","Cost of sales",["cost of goods sold","cost of sales","cost of revenue","cogs"]],
+["sga","Selling, general & admin",["sga","sg&a","selling general and administrative","administrative and selling expenses"]],
+["depreciation","Depreciation & amortisation",["depreciation","depreciation and amortisation","depreciation and amortization","d&a"]],
+["net_income","Net income (profit after tax)",["net income","net profit","profit after tax","pat","profit for the year","net profit after tax"]],
+["cfo","Operating cash flow",["cfo","operating cash flow","cash from operations","net cash from operating activities","net cash generated from operating activities","net cash provided by operating activities"]],
+["receivables","Trade receivables",["receivables","accounts receivable","trade receivables","trade and other receivables","trade debtors","debtors"]],
+["current_assets","Total current assets",["current assets","total current assets"]],
+["ppe_net","Property, plant & equipment (net)",["ppe","ppe net","property plant and equipment","fixed assets","net fixed assets"]],
+["securities","Long-term investments",["securities","investments","long term investments"]],
+["total_assets","Total assets",["total assets","assets"]],
+["current_liabilities","Total current liabilities",["current liabilities","total current liabilities"]],
+["long_term_debt","Long-term debt",["long term debt","long term borrowings","non current borrowings"]],
+["adjusted_profit","Company's 'adjusted' profit (optional)",["adjusted profit","adjusted ebitda","adjusted earnings","adjusted net income","adjusted_profit"]]
+];
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9&]+/g,' ').trim();
+const LOOK={};F.forEach(([k,,al])=>{LOOK[norm(k)]=k;al.forEach(a=>LOOK[norm(a)]=k)});
+const EX={
+bad:{name:"Fast Growth Ltd (made up)",cur:"BDT thousands",years:["2021","2022","2023","2024"],d:{revenue:[100000,118000,140000,165000],cogs:[70000,84000,102000,123000],sga:[15000,16000,16500,17000],depreciation:[3000,3000,2900,2800],net_income:[8000,10500,13500,17500],cfo:[8500,7000,4000,-2500],receivables:[12000,19000,30000,47000],current_assets:[40000,50000,62000,80000],ppe_net:[30000,31000,32000,33000],total_assets:[80000,98000,122000,155000],current_liabilities:[25000,30000,38000,50000],long_term_debt:[15000,20000,28000,40000],adjusted_profit:[null,null,24000,32000]}},
+good:{name:"Steady Traders Ltd (made up)",cur:"BDT thousands",years:["2021","2022","2023","2024"],d:{revenue:[100000,110000,121000,133000],cogs:[70000,77000,84700,93100],sga:[15000,16500,18100,19900],depreciation:[3000,3200,3400,3600],net_income:[8000,8800,9700,10600],cfo:[9500,10100,11200,12300],receivables:[12000,13200,14500,16000],current_assets:[40000,44000,48400,53200],ppe_net:[30000,32000,34000,36000],total_assets:[80000,87000,95000,104000],current_liabilities:[25000,27000,29500,32000],long_term_debt:[15000,15000,16000,17000]}}
+};
+let S;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v==null||isNaN(v)?'–':Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):v.toFixed(2);
+const pct=v=>v==null?'–':(v>=0?'+':'')+Math.round(v*100)+'%';
+const save=()=>{try{localStorage.setItem('rfc',JSON.stringify(S))}catch(e){}};
+function load(ex){S=JSON.parse(JSON.stringify(ex));S.d=S.d||{};F.forEach(([k])=>{S.d[k]=S.years.map((_,i)=>S.d[k]?.[i]??null)});draw();}
+
+function draw(){
+$('co').value=S.name;$('cur').value=S.cur;
+const h='<thead><tr><th>Line item</th>'+S.years.map((y,i)=>`<th><input id="y${i}" data-y="${i}" value="${esc(y)}" aria-label="Year"><br><button class="x" data-del="${i}" aria-label="Remove year">remove</button></th>`).join('')+'</tr></thead>';
+const b='<tbody>'+F.map(([k,lab])=>`<tr><td class="k">${esc(lab)}</td>`+S.years.map((_,i)=>`<td><input id="c-${k}-${i}" inputmode="decimal" data-k="${k}" data-i="${i}" value="${S.d[k][i]==null?'':S.d[k][i]}" aria-label="${esc(lab)} ${esc(S.years[i])}"></td>`).join('')+'</tr>').join('')+'</tbody>';
+$('tbl').innerHTML=h+b;run();
+}
+const num=s=>{s=String(s??'').trim().replace(/,/g,'');if(!s||s==='-')return null;let n=/^\(.*\)$/.test(s);s=s.replace(/[()]/g,'');const x=parseFloat(s);return isNaN(x)?null:n?-x:x};
+
+// ---------- checks (same rules as the Python package) ----------
+const RANK={'N/A':0,OK:1,WATCH:2,FLAG:3};
+const worst=a=>a.length?a.reduce((m,s)=>RANK[s]>RANK[m]?s:m,'OK'):'N/A';
+const g=(k,i)=>S.d[k]?.[i];
+const ok=(...v)=>v.every(x=>x!=null&&!isNaN(x));
+const div=(a,b)=>ok(a,b)&&b!==0?a/b:null;
+const idx=()=>S.years.map((y,i)=>[y,i]).sort((a,b)=>a[0]<b[0]?-1:1);
+
+function cashVsProfit(){
+const ys=idx(),rows=[],st=[];
+ys.forEach(([y,i],n)=>{const ni=g('net_income',i),cf=g('cfo',i);if(!ok(ni,cf))return;
+const ta=g('total_assets',i),pta=n?g('total_assets',ys[n-1][1]):null,avg=ok(ta,pta)?(ta+pta)/2:ta;
+const conv=ni>0?cf/ni:null,acc=div(ni-cf,avg);
+const s=ni>0&&cf<0?'FLAG':conv!=null&&conv<.5?'FLAG':conv!=null&&conv<.8?'WATCH':acc!=null&&acc>.1?'WATCH':'OK';
+st.push(s);rows.push({y,ni,cf,conv,s})});
+if(!rows.length)return{t:'Profit vs operating cash flow',s:'N/A',p:'Needs net income and operating cash flow.'};
+let trend=false;if(rows.length>=3){const a=rows[0],z=rows.at(-1);trend=z.ni>a.ni&&z.cf<a.cf}
+const tn=rows.reduce((a,r)=>a+r.ni,0),tc=rows.reduce((a,r)=>a+r.cf,0);
+const s=worst(st.slice(-2).concat(trend?['FLAG']:[]));
+const max=Math.max(...rows.flatMap(r=>[Math.abs(r.ni),Math.abs(r.cf)]))||1;
+const bars='<div class="bars">'+rows.map(r=>`<div class="bar"><span>${esc(r.y)}</span><div class="t"><i class="ni" style="width:${Math.max(r.ni,0)/max*100}%"></i><i class="cf" style="width:${Math.max(r.cf,0)/max*100}%"></i></div></div>`).join('')+'</div><div class="key"><s style="background:var(--ink)"></s>Net income<s style="background:var(--red)"></s>Operating cash flow (bar missing = negative)</div>';
+return{t:'Profit vs operating cash flow',s,
+p:(tn>0?`Over ${rows.length} years, each 1 of profit brought in ${(tc/tn).toFixed(2)} of operating cash. `:'')+(trend?`From ${rows[0].y} to ${rows.at(-1).y} profit rose while cash fell.`:''),
+x:bars,why:'Healthy businesses usually turn profit into about the same amount of cash or more over several years. Profit that rises while cash does not follow is where Enron-style "book the future today" accounting shows up.',
+rows:['Year','Net income','Cash flow','Cash ÷ profit'],data:rows.map(r=>[r.y,fmt(r.ni),fmt(r.cf),r.conv==null?'–':r.conv.toFixed(2)+'x'])};
+}
+function recVsSales(){
+const ys=idx(),rows=[],st=[];
+for(let n=1;n<ys.length;n++){const [y,c]=ys[n],p=ys[n-1][1];
+const rc=g('revenue',c),rp=g('revenue',p),ac=g('receivables',c),ap=g('receivables',p);
+if(!ok(rc,rp,ac,ap)||!rc||!rp||!ap)continue;
+const gr=(rc-rp)/Math.abs(rp),ga=(ac-ap)/Math.abs(ap),dc=ac/rc*365,dp=ap/rp*365,gap=ga-gr;
+const s=gap>.25&&dc-dp>10?'FLAG':gap>.1&&dc-dp>5?'WATCH':'OK';st.push(s);rows.push({y,gr,ga,dc,dd:dc-dp,s})}
+if(!rows.length)return{t:'Receivables vs sales',s:'N/A',p:'Needs revenue and receivables for at least two years.'};
+const l=rows.at(-1);
+return{t:'Receivables vs sales',s:worst(st.slice(-2)),
+p:`In ${esc(l.y)} sales grew ${pct(l.gr)} but money owed by customers grew ${pct(l.ga)}. Customers now take about ${Math.round(l.dc)} days to pay (${l.dd>=0?'+':''}${Math.round(l.dd)} days).`,
+why:'If customers owe much more while sales grow slowly, revenue may have been booked before it was earned, or before anyone will pay it.',
+rows:['Year','Sales','Receivables','Days to pay'],data:rows.map(r=>[r.y,pct(r.gr),pct(r.ga),Math.round(r.dc)])};
+}
+function adjVsGaap(){
+const rows=[],st=[];
+idx().forEach(([y,i])=>{const a=g('adjusted_profit',i),o=g('net_income',i);if(!ok(a,o))return;
+const gr=div(a-o,g('revenue',i));const s=a>0&&o<0?'FLAG':gr!=null&&gr>.15?'FLAG':gr!=null&&gr>.05?'WATCH':'OK';st.push(s);rows.push({y,a,o,gr,s})});
+if(!rows.length)return{t:'Adjusted vs official profit',s:'N/A',p:"No adjusted figure entered. If the company publishes an 'adjusted' profit or EBITDA, add it in the last row."};
+const l=rows.at(-1);
+return{t:'Adjusted vs official profit',s:worst(st),
+p:`In ${esc(l.y)} the company's own measure shows ${fmt(l.a)} against official profit of ${fmt(l.o)}${l.gr!=null?`, a gap worth ${Math.round(l.gr*100)}% of sales`:''}.`,
+why:'Adjusted numbers are legal, but the gap is the cost the company would rather you ignore. Adjusted profit with an official loss is the Groupon (2011) and WeWork pattern.',
+rows:['Year','Adjusted','Official','Gap ÷ sales'],data:rows.map(r=>[r.y,fmt(r.a),fmt(r.o),r.gr==null?'–':Math.round(r.gr*100)+'%'])};
+}
+const W={c:-4.84,DSRI:.92,GMI:.528,AQI:.404,SGI:.892,DEPI:.115,SGAI:-.172,TATA:4.679,LVGI:-.327};
+function beneish(){
+const ys=idx(),rows=[],need=['revenue','cogs','receivables','current_assets','ppe_net','total_assets','net_income','cfo'];let miss=new Set();
+for(let n=1;n<ys.length;n++){const [y,c]=ys[n],p=ys[n-1][1];
+const m=need.filter(k=>!ok(g(k,c),g(k,p)));if(m.length){m.forEach(k=>miss.add(k));continue}
+const S_=i=>g('revenue',i),sec=i=>g('securities',i)||0,gm=i=>(S_(i)-g('cogs',i))/S_(i),aq=i=>1-(g('current_assets',i)+g('ppe_net',i)+sec(i))/g('total_assets',i);
+const lev=i=>ok(g('current_liabilities',i))?((g('current_liabilities',i)||0)+(g('long_term_debt',i)||0))/g('total_assets',i):null;
+const rate=i=>ok(g('depreciation',i))?g('depreciation',i)/(g('depreciation',i)+g('ppe_net',i)):null;
+const sga=i=>ok(g('sga',i))?g('sga',i)/S_(i):null;
+const v={DSRI:div(g('receivables',c)/S_(c),g('receivables',p)/S_(p)),GMI:div(gm(p),gm(c)),AQI:div(aq(c),aq(p)),SGI:div(S_(c),S_(p)),DEPI:div(rate(p),rate(c)),SGAI:div(sga(c),sga(p)),LVGI:div(lev(c),lev(p)),TATA:(g('net_income',c)-g('cfo',c))/g('total_assets',c)};
+const assumed=[];for(const k in v)if(v[k]==null||!isFinite(v[k])){v[k]=1;assumed.push(k)}
+const M=W.c+Object.keys(v).reduce((a,k)=>a+W[k]*v[k],0);
+rows.push({y,M,v,assumed,s:M>-1.78?'FLAG':M>-2.22?'WATCH':'OK'})}
+if(!rows.length)return{t:'Beneish M-score',s:'N/A',p:'Needs two years of: '+[...miss].join(', ').replace(/_/g,' ')+'.'};
+const l=rows.at(-1);
+const names={DSRI:'receivables vs sales',GMI:'shrinking gross margin',AQI:'soft assets',SGI:'sales growth',TATA:'profit not backed by cash'};
+const top=Object.keys(names).sort((a,b)=>Math.abs(l.v[b]-(b==='TATA'?0:1))-Math.abs(l.v[a]-(a==='TATA'?0:1))).slice(0,2);
+return{t:'Beneish M-score',s:l.s,
+p:`Score for ${esc(l.y)}: ${l.M.toFixed(2)}. Above −1.78 is a flag, above −2.22 worth watching, and a perfectly steady company scores −2.48. Biggest drivers: ${top.map(k=>names[k]+' ('+l.v[k].toFixed(2)+')').join(' and ')}.`+(l.assumed.length?` Missing data, treated as neutral: ${l.assumed.join(', ')}.`:''),
+why:'Eight ratios from a 1999 study of companies later caught manipulating earnings. It gives many false positives for fast-growing companies and does not work for banks or insurers.',
+rows:['Year','M-score','DSRI','TATA'],data:rows.map(r=>[r.y,r.M.toFixed(2),r.v.DSRI.toFixed(2),r.v.TATA.toFixed(2)])};
+}
+
+function run(){
+const R=[cashVsProfit(),recVsSales(),adjVsGaap(),beneish()];
+const fl=R.filter(r=>r.s==='FLAG').length,wa=R.filter(r=>r.s==='WATCH').length;
+const [lvl,txt]=fl>=2?['HIGH','Several checks flag. Read the notes and ask management questions before relying on these numbers.']:fl===1||wa>=2?['ELEVATED','At least one pattern needs an explanation.']:R.every(r=>r.s==='N/A')?['UNKNOWN','Enter at least two years of figures.']:['LOW','No strong red-flag pattern in the numbers checked.'];
+const v=$('verdict');v.className='verdict '+lvl;
+v.innerHTML=`<b>${lvl==='HIGH'?'High':lvl==='ELEVATED'?'Elevated':lvl==='LOW'?'Low':'Not enough data'}</b>${esc(txt)} <span style="opacity:.75">${esc(S.name||'')}</span>`;
+const lab={FLAG:'Flag',WATCH:'Watch',OK:'OK','N/A':'No data'};
+$('cards').innerHTML=R.map(r=>`<article class="card"><div class="top"><h3>${esc(r.t)}</h3><span class="chip ${r.s==='N/A'?'NA':r.s}">${lab[r.s]}</span></div><p>${r.p}</p>${r.x||''}${r.why?`<p class="why">${esc(r.why)}</p>`:''}${r.data?`<details><summary>Year by year</summary><div class="scroll"><table><thead><tr>${r.rows.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.data.map(d=>'<tr>'+d.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('')}</tbody></table></div></details>`:''}</article>`).join('');
+save();
+}
+
+$('tbl').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){S.d[t.dataset.k][+t.dataset.i]=num(t.value);run()}else if(t.dataset.y){S.years[+t.dataset.y]=t.value.trim();run()}});
+$('tbl').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;S.years.splice(+i,1);F.forEach(([k])=>S.d[k].splice(+i,1));draw()});
+$('co').addEventListener('input',e=>{S.name=e.target.value;run()});
+$('cur').addEventListener('input',e=>{S.cur=e.target.value;save()});
+$('exBad').onclick=()=>load(EX.bad);$('exGood').onclick=()=>load(EX.good);
+$('addY').onclick=()=>{const last=S.years.map(Number).filter(n=>!isNaN(n));S.years.push(String(last.length?Math.max(...last)+1:new Date().getFullYear()));F.forEach(([k])=>S.d[k].push(null));draw()};
+$('clr').onclick=()=>load({name:'',cur:'',years:['2022','2023','2024'],d:{}});
+
+$('up').addEventListener('change',async e=>{
+const f=e.target.files[0];if(!f)return;$('err').textContent='';
+try{
+let rows;
+if(/\.csv$/i.test(f.name)){rows=(await f.text()).split(/\r?\n/).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o})}
+else{if(!window.XLSX)throw new Error('The Excel reader did not load. Save the sheet as CSV and try again.');const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null})}
+let name=f.name.replace(/\.\w+$/,''),cur='',hr=-1;
+rows.forEach((r,i)=>{const l=norm(r[0]);if(['company','company name','name'].includes(l)&&r[1])name=String(r[1]);else if(l==='currency'&&r[1])cur=String(r[1]);else if(hr<0&&r.slice(1).filter(x=>/(19|20)\d\d/.test(String(x??''))).length>=2)hr=i});
+if(hr<0)throw new Error('Could not find a row with at least two years (like 2023, 2024) as column headings.');
+const cols=[],years=[];rows[hr].slice(1).forEach((x,j)=>{const m=String(x??'').match(/(19|20)\d\d(-\d\d)?/);if(m){cols.push(j+1);years.push(m[0])}});
+const d={};rows.slice(hr+1).forEach(r=>{const k=LOOK[norm(r[0])];if(k)d[k]=cols.map(j=>typeof r[j]==='number'?r[j]:num(r[j]))});
+if(!Object.keys(d).length)throw new Error('No line items recognised. Use names like Revenue, Net income, Operating cash flow.');
+load({name,cur,years,d});
+}catch(x){$('err').textContent=x.message}
+e.target.value='';
+});
+
+// ---------- footnote scan ----------
+const P=[["Auditor / controls",3,"material weakness(es)?"],["Auditor / controls",3,"going concern"],["Auditor / controls",3,"restate(d|ment)"],["Auditor / controls",2,"qualified opinion|emphasis of matter|disclaimer of opinion"],["Auditor / controls",2,"(dismiss(ed)?|change(d)? in|resignation of) (our |the )?(independent )?(registered public accounting firm|auditors?)"],["Off-balance-sheet",3,"variable interest entit(y|ies)|special purpose (entity|vehicle)"],["Off-balance-sheet",2,"off-balance[- ]sheet"],["Off-balance-sheet",2,"guarantee(s|d)? (of|for) (the )?(debt|obligations|indebtedness)"],["Related parties",3,"related[- ]part(y|ies)"],["Related parties",2,"(chief executive|chief financial|director|officer)s? .{0,60}(own(s|ed)?|holds?|controls?|interest in)"],["Revenue recognition",2,"bill[- ]and[- ]hold"],["Revenue recognition",2,"mark[- ]to[- ](market|model)"],["Revenue recognition",2,"percentage[- ]of[- ]completion"],["Revenue recognition",1,"unbilled (receivables|revenue)|contract assets"],["Revenue recognition",2,"(extended|longer) payment terms"],["Receivables / cash",2,"factor(ing|ed) (of )?(receivables|accounts)|sale of receivables|supply[- ]chain financ"],["Receivables / cash",3,"(trust|escrow) accounts?"],["Receivables / cash",2,"restricted cash"],["Estimates",2,"change(s)? in (accounting )?estimates?"],["Estimates",2,"change(s)? in accounting polic(y|ies)"],["Estimates",1,"useful li(fe|ves)"],["Estimates",1,"capitali[sz]ed (software|development|costs|interest)"],["Estimates",2,"impairment"],["Legal / regulatory",2,"class action|whistleblower"]];
+const RX=P.map(([c,w,p])=>[c,w,new RegExp(p,'gi')]);
+$('scan').onclick=()=>{
+const t=$('notes').value.replace(/\s+/g,' '),h=[];
+RX.forEach(([c,w,rx])=>{rx.lastIndex=0;let m,n=0;while((m=rx.exec(t))&&n++<5){h.push({c,w,term:m[0],ctx:t.slice(Math.max(0,m.index-140),m.index),hit:m[0],aft:t.slice(m.index+m[0].length,m.index+m[0].length+140)})}});
+h.sort((a,b)=>b.w-a.w);
+$('hits').innerHTML=h.length?`<p><b>${h.length} passages to read</b>, most serious first.</p>`+h.map(x=>`<div class="hit"><b>${esc(x.c)}${x.w===3?' (serious on its own)':''}</b><br>…${esc(x.ctx)}<mark>${esc(x.hit)}</mark>${esc(x.aft)}…</div>`).join(''):'<p>No red-flag phrases found. Still read the notes on revenue, debt and related parties.</p>';
+};
+$('exNotes').onclick=()=>{$('notes').value='Note 9. Trade receivables. During the year the company extended payment terms to its three largest distributors from 60 to 150 days. Unbilled receivables of BDT 6,200 thousand relate to goods delivered under bill-and-hold arrangements.\n\nNote 14. Related party transactions. The company purchased raw materials worth BDT 18,000 thousand from Horizon Supplies Ltd, a company in which the managing director holds a 40% interest.\n\nNote 17. Change in accounting estimates. The useful life of plant and machinery was revised from 8 to 12 years, reducing the depreciation charge for the year.\n\nNote 21. Cash includes BDT 9,000 thousand held in escrow accounts pending an export contract.\n\n(Made-up example notes.)';$('scan').click()};
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem('rfc'))}catch(e){}
+load(saved&&saved.years?saved:EX.bad);
+}
+</script>
+</body>
+</html>
